@@ -2,10 +2,10 @@
  * POS opens from the installed PWA cache first; network is only used for missing assets
  * and explicit cloud backup / QR publishing actions initiated by the user.
  */
-const CACHE='jawara-pos-v10-role-pins-android-bridge';
+const CACHE='jawara-pos-v11-role-header-icons';
 const APP_SHELL=[
   './','./index.html','./owner.html','./qr.html',
-  './manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./logo-mokat.png','./logo-jawara.png'
+  './manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./logo-jawara.png','./logo-mokat.png','./logo-jawara.png'
 ];
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{

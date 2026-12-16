@@ -1,0 +1,9 @@
+JAWARA POS V11 — PERBAIKAN LOGIN & LOGO
+
+1. Header sekarang menampilkan username dan Jenis Akses akun aktif, misalnya: it - IT.
+2. Login admin/IT/Supervisor/Manager memakai pilihan Jenis Akses dan PIN tersimpan pada db.rolePins. Modul login lama yang sebelumnya menimpa login baru dengan PIN hardcode sudah diperbaiki.
+3. Pemeriksaan akses penuh membaca db.staff.role dari sesi login aktif. IT dan Manager mendapat akses penuh; Admin dan Supervisor tidak.
+4. Ikon PWA icon-192.png dan icon-512.png dibuat dari logo JAWARA yang diberikan.
+5. Workflow APK GitHub Actions mengisi ic_launcher.png dan ic_launcher_round.png pada mipmap-mdpi, hdpi, xhdpi, xxhdpi, xxxhdpi dari logo yang sama.
+
+PENTING: Arsip sumber ini berisi situs POS dan workflow CI untuk membangun APK. Folder android native tidak disertakan karena dibuat oleh workflow GitHub saat build.

@@ -1455,7 +1455,7 @@ function doStaffLogin(){
    if(username!==expectedUser)return fail('Username harus '+expectedUser+'.','adminUsername');
    const savedPins=db.rolePins||{};
    if(!savedPins[accessRole]||String(savedPins[accessRole])!==pin)return fail('PIN '+accessRole+' salah. Setiap jabatan memiliki PIN tersendiri.','adminPin');
-   account={id:'ROLE-'+accessRole.toUpperCase(),name:accessRole,role:accessRole,pin};
+   account={id:'ROLE-'+accessRole.toUpperCase(),name:username,username,role:accessRole,pin};
   }else{
    const id=$('employeeLoginSelect').value;
    const pin=$('employeeLoginPin').value.trim();
@@ -1465,7 +1465,7 @@ function doStaffLogin(){
    if(String(account.pin||'').trim()!==pin)return fail('PIN karyawan tidak sesuai.','employeeLoginPin');
   }
   const shift=$('loginShift').value||'Shift 1 (08:00 - 17:00)';
-  db.staff={...(db.staff||{}),name:account.name,role:account.role||'Karyawan',employeeId:account.id,shift,hours:shiftHoursFor(shift),loginAt:new Date().toISOString()};
+  db.staff={...(db.staff||{}),name:account.name,username:String(account.username||account.name||'').toLowerCase(),role:account.role||'Karyawan',employeeId:account.id,shift,hours:shiftHoursFor(shift),loginAt:new Date().toISOString()};
   try{localStorage.setItem('jawara_pos_v1',JSON.stringify(db));}catch(storageError){console.warn('JAWARA storage warning',storageError);}
   if(typeof staffRender==='function')staffRender();
   $('staffLogin').style.display='none';
@@ -1482,7 +1482,7 @@ $('chooseAdmin').addEventListener('click',()=>setLoginMode('admin'));$('adminRol
 $('chooseEmployee').addEventListener('click',()=>{renderLoginChoices();setLoginMode('employee');});
 $('loginSubmit').addEventListener('click',doStaffLogin);['adminPin','employeeLoginPin','adminUsername'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')doStaffLogin();}));$('employeeLoginSelect').addEventListener('change',()=>$('employeeLoginPin').focus());
 $('logoutStaff').onclick=()=>{if(confirm('Keluar dari akun dan kembali ke login?'))showStaffLogin();};
-const originalStaffRender=staffRender;staffRender=function(){originalStaffRender();if($('cashierBadge'))$('cashierBadge').textContent=(db.staff.name||'Admin')+' · '+(db.staff.shift||'Shift 1');};
+const originalStaffRender=staffRender;staffRender=function(){originalStaffRender();if($('cashierBadge')){const username=String(db.staff.username||db.staff.name||'');const role=String(db.staff.role||'Karyawan');$('cashierBadge').textContent=username+' - '+role;}};
 renderEmployees();renderLoginChoices();staffRender();showStaffLogin();
 
 /* JAWARA POS: Closing penjualan per shift + gabungan. Modul terisolasi agar fitur lama tetap utuh. */
@@ -1903,9 +1903,13 @@ $('cfdFullscreen').onclick=()=>{
   let account;
   if(mode==='admin'){
    const username=String(byId('adminUsername')?.value||'').trim().toLowerCase();
+   const accessRole=String(byId('adminRoleSelect')?.value||'Admin');
    const pin=String(byId('adminPin')?.value||'').trim();
-   const pins={admin:'1234',it:'1122',supervisor:'2233',manager:'3344'};if(!pins[username])return fail('Username harus admin, it, supervisor, atau manager.','adminUsername');if(pin!==pins[username])return fail('PIN salah.','adminPin');
-   account=db.employees.find(e=>String(e.name).toLowerCase()==='admin')||{id:'EMP-ADMIN-DEFAULT',name:'Admin',role:'Admin',pin:'1234'};
+   const expectedUser=accessRole.toLowerCase();
+   if(username!==expectedUser)return fail('Username harus '+expectedUser+'.','adminUsername');
+   const savedPins=db.rolePins||{};
+   if(!savedPins[accessRole]||String(savedPins[accessRole])!==pin)return fail('PIN '+accessRole+' salah. Setiap jabatan memiliki PIN masing-masing.','adminPin');
+   account={id:'ROLE-'+accessRole.toUpperCase(),name:username,username,role:accessRole,pin};
   }else{
    const id=byId('employeeLoginSelect')?.value;
    const pin=String(byId('employeeLoginPin')?.value||'').trim();
@@ -1915,7 +1919,7 @@ $('cfdFullscreen').onclick=()=>{
    if(String(account.pin||'').trim()!==pin)return fail('PIN karyawan tidak sesuai.','employeeLoginPin');
   }
   const shift=byId('loginShift')?.value||'Shift 1 (08:00 - 17:00)';
-  db.staff={...(db.staff||{}),name:account.name,role:account.role||'Karyawan',employeeId:account.id,shift,hours:typeof shiftHoursFor==='function'?shiftHoursFor(shift):'',loginAt:new Date().toISOString()};
+  db.staff={...(db.staff||{}),name:account.name,username:String(account.username||account.name||'').toLowerCase(),role:account.role||'Karyawan',employeeId:account.id,shift,hours:typeof shiftHoursFor==='function'?shiftHoursFor(shift):'',loginAt:new Date().toISOString()};
   try{localStorage.setItem('jawara_pos_v1',JSON.stringify(db));}catch(err){console.error('JAWARA: sesi tidak tersimpan',err);}
   if(typeof staffRender==='function')staffRender();
   const overlay=byId('staffLogin');if(overlay)overlay.style.display='none';
