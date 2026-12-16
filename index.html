@@ -1904,8 +1904,7 @@ $('cfdFullscreen').onclick=()=>{
   if(mode==='admin'){
    const username=String(byId('adminUsername')?.value||'').trim().toLowerCase();
    const pin=String(byId('adminPin')?.value||'').trim();
-   if(username!=='admin')return fail('Username Admin harus admin.','adminUsername');
-   if(pin!=='1234')return fail('PIN Admin salah. Gunakan PIN awal 1234.','adminPin');
+   const pins={admin:'1234',it:'1122',supervisor:'2233',manager:'3344'};if(!pins[username])return fail('Username harus admin, it, supervisor, atau manager.','adminUsername');if(pin!==pins[username])return fail('PIN salah.','adminPin');
    account=db.employees.find(e=>String(e.name).toLowerCase()==='admin')||{id:'EMP-ADMIN-DEFAULT',name:'Admin',role:'Admin',pin:'1234'};
   }else{
    const id=byId('employeeLoginSelect')?.value;
