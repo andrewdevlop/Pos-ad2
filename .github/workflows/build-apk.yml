@@ -27,6 +27,8 @@ jobs:
           cp icon-512.png www/ 2>/dev/null || true
           cp manifest.webmanifest www/manifest.json 2>/dev/null || true
           cp sw.js www/ 2>/dev/null || true
+          cp logo-jawara.png www/ 2>/dev/null || true
+          cp logo-mokat.png www/ 2>/dev/null || true
           echo '{"appId":"com.jawara.pos","appName":"JAWARA POS","webDir":"www"}' > capacitor.config.json
           npx cap add android
           npx cap sync android
