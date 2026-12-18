@@ -41,6 +41,7 @@ jobs:
           cp icon-512.png assets/icon.png
           cp icon-512.png assets/splash.png
           npx cap init "WARA POS" com.jawara.pos
+          npm install @capacitor/android
           npx cap add android
           npx @capacitor/assets generate --android
 
