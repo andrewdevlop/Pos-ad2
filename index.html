@@ -3318,4 +3318,83 @@ renderHPP2();
   setInterval(pasang,1000);
 })();
 </script>
-
+<script>
+// KASIR - NYATU DI DALAM DROPDOWN YANG BENER
+(function(){
+  function getList(){
+    try{
+      var raw=JSON.parse(localStorage.getItem('diskonPerItemList')||'[]');
+      if(!raw.length) return [];
+      if(typeof raw[0]==='number') return raw.map(function(p,i){ return {id:i+1, nama:'Diskon '+p+'%', nilai:p, tipe:'peritem', aktif:true}; });
+      return raw.filter(function(d){ return d.aktif!==false; });
+    }catch(e){ return []; }
+  }
+  function fmt(n){ return 'Rp'+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+  function parseRp(s){ return parseFloat((s||'').replace(/[^0-9]/g,''))||0; }
+  function getCartRows(){
+    var pesanan=[...document.querySelectorAll('*')].find(function(e){ return e.childNodes.length===1 && (e.innerText||'').trim()==='Pesanan'; });
+    if(!pesanan) return [];
+    var container=pesanan.parentElement; if(!container) return [];
+    var rows=[];
+    container.querySelectorAll('*').forEach(function(el){
+      if(el.childNodes.length!==1) return;
+      if(!/Rp[\d\.]+ x \d+/.test(el.innerText||'')) return;
+      var b2=el.closest('div'); if(b2 && b2.parentElement && b2.parentElement.parentElement) b2=b2.parentElement.parentElement;
+      var txt=(b2.innerText||'').split('\n').filter(Boolean);
+      rows.push({box:b2, nama:txt.length?txt[0]:'Item'});
+    });
+    return rows.filter(function(r,i,a){ return a.findIndex(function(x){ return x.nama===r.nama; })===i; });
+  }
+  function terapkanHarga(){
+    var saved={}; try{ JSON.parse(localStorage.getItem('diskonPerItemAktif')||'[]').forEach(function(d){ saved[d.nama]=d.diskon||0; }); }catch(e){}
+    getCartRows().forEach(function(r){
+      if(!r.box.dataset.hargaAsli){
+        var rps=[...r.box.querySelectorAll('*')].filter(function(e){ return e.childNodes.length===1 && /Rp[\d\.]+/.test(e.innerText||''); });
+        if(rps.length) r.box.dataset.hargaAsli=parseRp(rps[rps.length-1].innerText);
+      }
+      var asli=parseFloat(r.box.dataset.hargaAsli||'0'); if(!asli) return;
+      var disc=saved[r.nama]||0;
+      var rps=[...r.box.querySelectorAll('*')].filter(function(e){ return e.childNodes.length===1 && /Rp[\d\.]+/.test(e.innerText||''); });
+      if(!rps.length) return;
+      var t=rps[rps.length-1];
+      if(disc>0){ t.innerText=fmt(asli*(1-disc/100))+'  (-'+disc+'%)'; t.style.color='#16a34a'; t.style.fontWeight='700'; }
+      else if(t.innerText.includes('(-')){ t.innerText=fmt(asli); t.style.color=''; }
+    });
+  }
+  function pasang(){
+    var dds=[...document.querySelectorAll('div')].filter(function(d){
+      var t=d.innerText||'';
+      return t.includes('Pilih Diskon / Voucher') && t.includes('Diskon All 25%') && t.includes('Hapus Diskon') && d.offsetHeight>0 && d.offsetHeight<600;
+    });
+    if(!dds.length) return;
+    dds.sort(function(a,b){ return a.offsetHeight-b.offsetHeight; });
+    var dd=dds[0];
+    if(document.getElementById('nyatuDiskonList')) return;
+    var list=getList();
+    if(!list.length){ list=[{nama:'Diskon Per Item 20%', nilai:20, tipe:'peritem'},{nama:'Diskon Per Item 10%', nilai:10, tipe:'peritem'}]; }
+    var wrap=document.createElement('div');
+    wrap.id='nyatuDiskonList';
+    wrap.style.cssText='border-top:1px solid #444;margin-top:6px;padding-top:6px;';
+    wrap.innerHTML='<div style="padding:8px 12px;font-size:12px;color:#aaa;">--- Diskon Per Item (dari Setelan) ---</div>'+list.map(function(d){
+      return '<div data-diskon="'+d.nilai+'" data-nama="'+d.nama+'" class="nyatuRow" style="padding:10px 12px;color:#fff;cursor:pointer;font-size:14px;border-bottom:1px solid #333;">'+d.nama+' • '+d.nilai+'% <span style="font-size:11px;color:#aaa;">(Per Item)</span></div>';
+    }).join('');
+    dd.appendChild(wrap);
+    wrap.querySelectorAll('.nyatuRow').forEach(function(row){
+      row.onclick=function(){
+        var nilai=parseFloat(row.dataset.diskon)||0;
+        var rows=getCartRows();
+        if(!rows.length){ alert('Masukin menu dulu ya beb'); return; }
+        var pilih=prompt('Diskon '+nilai+'% buat menu yang mana beb?\n'+rows.map(function(r,i){ return (i+1)+'. '+r.nama; }).join('\n')+'\nKetik nomornya (contoh: 1) atau ALL buat semua','1');
+        if(pilih===null) return;
+        var arr=[];
+        if(pilih.toUpperCase()==='ALL'){ rows.forEach(function(r){ arr.push({nama:r.nama, diskon:nilai}); }); }
+        else { var idx=parseInt(pilih)-1; if(rows[idx]) arr.push({nama:rows[idx].nama, diskon:nilai}); }
+        localStorage.setItem('diskonPerItemAktif', JSON.stringify(arr));
+        terapkanHarga();
+        alert('Diskon '+nilai+'% diterapkan beb! Tutup dropdown-nya, cek harga di Pesanan, yang kena jadi hijau (-%).');
+      };
+    });
+  }
+  setInterval(function(){ pasang(); terapkanHarga(); },800);
+})();
+</script>
