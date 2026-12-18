@@ -3057,3 +3057,37 @@ body>header img{width:78px!important;height:78px!important;min-width:78px!import
 @media(max-width:760px){body>header img{width:62px!important;height:62px!important;min-width:62px!important}}
 .login-logo{width:156px!important;height:144px!important;object-fit:contain!important}
 </style>
+<!-- AUTO TARIK PESANAN QR -->
+<script>
+(function(){
+  let lastCount = -1;
+  let audioCtx = null;
+  function beep(){
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      audioCtx.resume();
+      for(let i=0;i<3;i++){
+        const t=audioCtx.currentTime+i*0.35;
+        const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+        o.connect(g); g.connect(audioCtx.destination);
+        o.frequency.value=880; g.gain.setValueAtTime(0.25,t);
+        g.gain.exponentialRampToValueAtTime(0.01,t+0.3);
+        o.start(t); o.stop(t+0.3);
+      }
+    }catch(e){}
+  }
+  document.addEventListener('click', ()=>{ if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } });
+  function countQR(){ return document.body.innerText.match(/Meja \d+ • QR/g)?.length || 0; }
+  setInterval(()=>{
+    const btns=[...document.querySelectorAll('button')];
+    const tarik=btns.find(b=>b.innerText.includes('Tarik Pesanan QR'));
+    if(tarik) tarik.click();
+    setTimeout(()=>{
+      const now=countQR();
+      if(lastCount!==-1 && now>lastCount) beep();
+      if(lastCount===-1) lastCount=now;
+      else if(now>0) lastCount=now;
+    }, 2000);
+  }, 15000);
+})();
+              </script>
