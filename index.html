@@ -3208,26 +3208,7 @@ renderHPP2();
   },800);
 })();
 </script>
-<script>
-// GANTI PIN ADMIN -> PIN IT / MANAGER
-(function(){
-  function ganti(){
-    var els=document.querySelectorAll('*');
-    for(var i=0;i<els.length;i++){
-      if(els[i].childNodes.length===1 && els[i].childNodes[0].nodeType===3){
-        var t=els[i].innerText||'';
-        if(t.indexOf('PIN admin')>-1){
-          els[i].innerText=t.replaceAll('PIN admin','PIN IT / Manager').replaceAll('PIN Admin','PIN IT / Manager');
-        }
-      }
-    }
-    // yang di placeholder / teks lain juga
-    document.body.innerHTML=document.body.innerHTML.replaceAll('PIN admin','PIN IT / Manager').replaceAll('PIN Admin','PIN IT / Manager');
-  }
-  setTimeout(ganti,800);
-  setTimeout(ganti,2000);
-})();
-</script>
+1
 <script>
 // SAMBUNG KALKULATOR -> KOLOM HPP, BIAR KE-SAVE
 (function(){
