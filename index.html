@@ -3208,3 +3208,50 @@ renderHPP2();
   },800);
 })();
 </script>
+<script>
+// GANTI PIN ADMIN -> PIN IT / MANAGER
+(function(){
+  function ganti(){
+    var els=document.querySelectorAll('*');
+    for(var i=0;i<els.length;i++){
+      if(els[i].childNodes.length===1 && els[i].childNodes[0].nodeType===3){
+        var t=els[i].innerText||'';
+        if(t.indexOf('PIN admin')>-1){
+          els[i].innerText=t.replaceAll('PIN admin','PIN IT / Manager').replaceAll('PIN Admin','PIN IT / Manager');
+        }
+      }
+    }
+    // yang di placeholder / teks lain juga
+    document.body.innerHTML=document.body.innerHTML.replaceAll('PIN admin','PIN IT / Manager').replaceAll('PIN Admin','PIN IT / Manager');
+  }
+  setTimeout(ganti,800);
+  setTimeout(ganti,2000);
+})();
+</script>
+<script>
+// SAMBUNG KALKULATOR -> KOLOM HPP, BIAR KE-SAVE
+(function(){
+  setTimeout(function(){
+    var hargaInput=document.getElementById('hppHargaDalam');
+    var persenInput=document.getElementById('hppPersenDalam');
+    if(!hargaInput) return;
+    var hppField=null;
+    var inputs=document.querySelectorAll('input');
+    for(var i=0;i<inputs.length;i++){
+      if((inputs[i].placeholder||'').indexOf('8500')>-1){ hppField=inputs[i]; break; }
+    }
+    if(!hppField) return;
+    function sync(){
+      var harga=parseFloat(hargaInput.value)||0;
+      var p=parseFloat(persenInput.value)||0;
+      if(!harga||!p) return;
+      var hpp=Math.round(harga*p/100);
+      hppField.value=hpp;
+      hppField.dispatchEvent(new Event('input',{bubbles:true}));
+      hppField.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    hargaInput.addEventListener('input',sync);
+    persenInput.addEventListener('input',sync);
+  },1000);
+})();
+</script>
