@@ -3258,3 +3258,63 @@ renderHPP2();
   },800);
 })();
 </script>
+<script>
+// DISKON PER ITEM - 0% / 10% / 15% / 20% / CUSTOM
+(function(){
+  var discMap={}; // nama menu -> persen
+  function fmt(n){ return 'Rp'+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+  function parseRp(s){ return parseFloat((s||'').replace(/[^0-9]/g,''))||0; }
+  function pasang(){
+    // cari semua baris pesanan: yang ada teks "Rp... x"
+    var all=document.querySelectorAll('*');
+    all.forEach(function(el){
+      if(el.childNodes.length!==1) return;
+      var t=(el.innerText||'');
+      if(!/Rp[\d\.]+ x \d+/.test(t)) return;
+      var row=el.closest('div');
+      if(!row) return;
+      // naik 2 level biar dapet baris utuhnya
+      var baris=row.parentElement ? row.parentElement.parentElement : row;
+      if(!baris || baris.dataset.discOn) return;
+      baris.dataset.discOn='1';
+      var nama=(baris.innerText||'').split('\n')[0]||'item';
+      var hargaSatuan=parseRp(t.split('x')[0]);
+      var qty=parseInt((t.split('x')[1]||'1'),10)||1;
+      // bikin dropdown
+      var wrap=document.createElement('div');
+      wrap.style.cssText='display:flex;gap:6px;align-items:center;margin-top:6px;';
+      wrap.innerHTML='<span style="font-size:12px;color:#666;">Diskon item:</span>';
+      var sel=document.createElement('select');
+      sel.style.cssText='padding:6px 8px;border:1px solid #ddd;border-radius:8px;font-size:13px;background:#fff;';
+      sel.innerHTML='<option value="0">0% - Tanpa diskon</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="custom">Isi sendiri...</option>';
+      sel.value=discMap[nama]||'0';
+      sel.onchange=function(){
+        var p=parseFloat(sel.value);
+        if(sel.value==='custom'){
+          var inp=prompt('Diskon untuk '+nama+' berapa %? (contoh: 25)','25');
+          if(inp===null){ sel.value=discMap[nama]||'0'; return; }
+          p=parseFloat(inp)||0;
+          var opt=document.createElement('option'); opt.value=p; opt.text=p+'% (custom)'; sel.appendChild(opt); sel.value=p;
+        }
+        discMap[nama]=p;
+        // update harga total baris itu
+        var totalBaris=hargaSatuan*qty*(1-p/100);
+        // cari elemen total di baris (yang Rp paling kanan)
+        var rpEls=baris.querySelectorAll('*');
+        var lastRp=null;
+        rpEls.forEach(function(e){ if(e.childNodes.length===1 && /Rp[\d\.]+/.test(e.innerText||'') && e!==el) lastRp=e; });
+        if(lastRp){
+          lastRp.innerText=fmt(totalBaris)+(p>0?'  (-'+p+'%)':'');
+          lastRp.style.color=p>0?'#16a34a':'';
+          lastRp.dataset.discTotal=totalBaris;
+        }
+        alert(nama+' diskon '+p+'% -> jadi '+fmt(totalBaris));
+      };
+      wrap.appendChild(sel);
+      // tempel di bawah baris
+      baris.appendChild(wrap);
+    });
+  }
+  setInterval(pasang,1000);
+})();
+</script>
