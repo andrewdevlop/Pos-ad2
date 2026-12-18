@@ -1,4 +1,93 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#a80f1d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest?v=12"><link rel="icon" href="jawara-favicon-v12.png" type="image/png"><link rel="apple-touch-icon" href="jawara-launcher-192-v12.png"><title>Jawara POS — Sop & Sate Jawara</title>
+<script>
+(function(){
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(d))}catch(e){return d}};
+const getList=()=>read('diskonPerItemList',[]).filter(x=>x&&x.nama&&Number(x.nilai)>0);
+const getActive=()=>read('diskonPerItemAktif',null);
+const fmt=n=>'Rp '+Math.round(Number(n)||0).toLocaleString('id-ID');
+function findSettingsBox(){
+let btns=[...document.querySelectorAll('button')];
+let btn=btns.find(b=>/Simpan Pengaturan Diskon/i.test(b.textContent||''));
+if(!btn) return null;
+let box=btn.closest('div');
+while(box&&box.parentElement){if(/Pengaturan Khusus Diskon/i.test(box.textContent||'')) return {box,btn}; box=box.parentElement; if(box===document.body) break;}
+return {box:btn.parentElement,btn};
+}
+function ensureSettings(){
+if(document.getElementById('jawaraPerItemFix')) return;
+let f=findSettingsBox(); if(!f) return;
+let div=document.createElement('div');
+div.id='jawaraPerItemFix';
+div.style.cssText='margin-top:14px;padding:14px;border:1px solid #2a3342;border-radius:12px;background:#11151c';
+div.innerHTML='<b style="font-size:16px">Diskon Per Item</b><p style="color:#a1aab8;font-size:13px">Buat diskon yang hanya berlaku untuk 1 item saja.</p><input id="jawaraNama" placeholder="Nama Diskon, contoh: Diskon Sate Murni 20%" style="width:100%;padding:10px;margin:4px 0;border-radius:8px"><input id="jawaraNilai" type="number" placeholder="Nilai Diskon % contoh: 20" style="width:100%;padding:10px;margin:4px 0;border-radius:8px"><button id="jawaraTambah" type="button" style="width:100%;padding:11px;border-radius:10px;background:#f4bd43;font-weight:800">+ Tambah Diskon Per Item</button><div id="jawaraList" style="margin-top:10px"></div>';
+f.btn.insertAdjacentElement('afterend',div);
+document.getElementById('jawaraTambah').onclick=()=>{
+let nama=document.getElementById('jawaraNama').value.trim();
+let nilai=Number(document.getElementById('jawaraNilai').value);
+if(!nama) return alert('Isi Nama Diskon dulu.');
+if(!nilai||nilai<1||nilai>100) return alert('Nilai diskon harus 1 sampai 100%.');
+let list=getList(); list.push({id:'DPI-'+Date.now(),nama,nilai});
+localStorage.setItem('diskonPerItemList',JSON.stringify(list));
+document.getElementById('jawaraNama').value=''; document.getElementById('jawaraNilai').value='';
+renderList(); refreshOptions();
+};
+renderList();
+}
+function renderList(){
+let el=document.getElementById('jawaraList'); if(!el) return;
+let list=getList();
+el.innerHTML=list.length?list.map(d=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:9px;border:1px solid #2a3342;border-radius:8px;margin:4px 0"><span>'+d.nama+' ('+d.nilai+'%)</span><button data-del="'+d.id+'" type="button" style="background:#c0392b;color:#fff;border-radius:8px;padding:4px 10px">Hapus</button></div>').join(''):'<p style="color:#a1aab8">Belum ada diskon per item.</p>';
+el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{localStorage.setItem('diskonPerItemList',JSON.stringify(getList().filter(x=>x.id!==b.dataset.del)));renderList();refreshOptions();});
+}
+function findPromoSelect(){
+let sels=[...document.querySelectorAll('select')];
+return sels.find(s=>/Diskon All|Pilih Diskon/i.test(s.textContent||''));
+}
+function cartRows(){
+let cart=window.cart||{};
+return Object.entries(cart).map(([key,qty])=>{
+let m=window.menuForCartKey?window.menuForCartKey(key):null;
+if(!m) return null;
+let name=window.displayMenuName?window.displayMenuName(m):m.name;
+return {key,qty:Number(qty)||0,price:Number(m.price)||0,name};
+}).filter(Boolean);
+}
+function itemDiscTotal(){
+let a=getActive(); if(!a||!Array.isArray(a.items)) return 0;
+return cartRows().reduce((sum,r)=>{let x=a.items.find(z=>z.key===r.key); return sum+(x?Math.round(r.price*r.qty*Number(x.nilai)/100):0)},0);
+}
+function refreshOptions(){
+let s=findPromoSelect(); if(!s) return;
+s.querySelectorAll('option[data-jpi]').forEach(o=>o.remove());
+getList().forEach((d,i)=>{
+let o=document.createElement('option'); o.value='jpi:'+i; o.dataset.jpi='1'; o.textContent=d.nama+' ('+d.nilai+'%)'; s.appendChild(o);
+});
+if(!s.dataset.jpiBound){
+s.dataset.jpiBound='1';
+s.addEventListener('change',()=>{
+if(!s.value.startsWith('jpi:')) return;
+let d=getList()[Number(s.value.split(':')[1])]; if(!d) return;
+let rows=cartRows(); if(!rows.length) return alert('Pilih produk terlebih dahulu.');
+let c=prompt('Pilih item untuk '+d.nama+' ('+d.nilai+'%).\n'+rows.map((r,i)=>(i+1)+'. '+r.name+' - '+fmt(r.price)+' x '+r.qty).join('\n')+'\nKetik nomor item (1,2) atau ALL untuk semua item.','1');
+if(c===null){s.value='';return;}
+let sel=[]; if(c.trim().toUpperCase()==='ALL') sel=rows;
+else{let n=Number(c); if(!Number.isInteger(n)||n<1||n>rows.length) return alert('Nomor item tidak valid.'); sel=[rows[n-1]];}
+localStorage.setItem('diskonPerItemAktif',JSON.stringify({nama:d.nama,nilai:d.nilai,items:sel.map(r=>({key:r.key,nilai:d.nilai}))}));
+if(window.renderCart) window.renderCart();
+alert('Diskon '+d.nama+' diterapkan ke '+sel.length+' item. Total sudah berkurang.');
+});
+}
+}
+function patchTotal(){
+if(window.total && !window.total.__jpi){
+let orig=window.total; let fn=function(){let b=0; try{b=Number(orig())}catch(e){b=0} return Math.max(0,b-itemDiscTotal());}; fn.__jpi=1; window.total=fn;
+}
+}
+function start(){ensureSettings(); refreshOptions(); patchTotal();}
+document.addEventListener('DOMContentLoaded',()=>{start(); setTimeout(start,800); setTimeout(start,2000);});
+setTimeout(start,1000);
+setInterval(()=>{ensureSettings(); refreshOptions(); patchTotal();},2000);
+})();
+</script><!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#a80f1d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest?v=12"><link rel="icon" href="jawara-favicon-v12.png" type="image/png"><link rel="apple-touch-icon" href="jawara-launcher-192-v12.png"><title>Jawara POS — Sop & Sate Jawara</title>
 <style>
 :root{--g:#080a0d;--gold:#f4bd43;--bg:#090b0f;--line:#252b35;--panel:#11151c;--muted:#a1a9b6}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f5f7;font:15px system-ui,-apple-system,Segoe UI,sans-serif}header{background:#0d1118;color:white;padding:16px 22px;display:flex;justify-content:space-between;position:sticky;top:0;z-index:3;border-bottom:1px solid #282e38}.brand{font-size:21px;font-weight:850;letter-spacing:.4px;color:var(--gold)}nav{display:flex;gap:8px;padding:10px 14px;background:#0d1118;overflow:auto;position:sticky;top:61px;z-index:2;border-bottom:1px solid #252b35}button,.btn{border:1px solid #303744;border-radius:11px;padding:11px 14px;font-weight:700;cursor:pointer;color:#f4f5f7;background:#171d26}nav button,.secondary{background:#171d26;color:#e8ebf0}nav .active,.primary{background:linear-gradient(135deg,#ffd66d,#d99a24);color:#17120a;border-color:#e7ad39}main{padding:16px;max-width:1600px;margin:auto}.view{display:none}.view.active{display:block}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 8px 24px #0003}.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:14px}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.spacer{flex:1}input,select{padding:11px;border:1px solid #343c49;border-radius:10px;font:inherit;max-width:100%;background:#0b0f15;color:#f4f5f7}.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}.product{background:#151b24;border:1px solid #303744;text-align:left;min-height:160px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;padding:0}.product .prodphoto{width:100%;height:104px;object-fit:contain;object-position:center;background:#090b0f;padding:5px;box-sizing:border-box;image-rendering:auto;display:block}.product .prodmeta{padding:9px;display:flex;flex-direction:column;gap:5px}.price{color:var(--gold);font-weight:800}.categories{display:flex;gap:7px;overflow:auto;margin-top:12px}.categories button{white-space:nowrap;background:#171d26}.categories .active{background:var(--gold);color:#17120a}.cartline{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.qty{display:flex;align-items:center;gap:6px}.qty button{padding:5px 9px;background:#202733}.total{font-size:25px;font-weight:850;color:var(--gold)}.full{width:100%}.muted{color:var(--muted)}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kpi{background:#141a24;border:1px solid #303744;border-radius:14px;padding:14px}.kpi span{font-size:12px;color:#a1a9b6}.kpi b{display:block;font-size:20px;margin-top:6px;color:var(--gold)}.formgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;background:#11151c}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--gold);background:#171d26}.danger{background:#3a1b20;color:#ffb8bd;border-color:#693039}.pill{font-size:12px;color:#a1a9b6}h1,h2,h3{color:#f5f6f8}hr{border:0;border-top:1px solid var(--line)}.preview{width:96px;height:76px;object-fit:cover;border-radius:9px;border:1px solid #303744;background:#080a0d}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}@media(max-width:600px){main{padding:9px}.formgrid{grid-template-columns:1fr}.products{grid-template-columns:repeat(2,minmax(0,1fr))}header{padding:12px}.brand{font-size:18px}}
