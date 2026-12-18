@@ -3091,3 +3091,50 @@ body>header img{width:78px!important;height:78px!important;min-width:78px!import
   }, 15000);
 })();
               </script>
+
+<!-- KALKULATOR HPP % - BISA DIEDIT -->
+<div id="hppBox" style="position:fixed;bottom:16px;right:16px;z-index:9999;background:#fff;color:#000;border-radius:14px;padding:14px;width:280px;box-shadow:0 10px 30px rgba(0,0,0,.4);font-family:system-ui;">
+  <b>🧮 Kalkulator HPP</b>
+  <div style="display:flex;gap:6px;margin-top:8px;">
+    <input id="hppHarga" type="number" placeholder="Harga jual, misal 69000" style="flex:1;padding:10px;border-radius:8px;border:1px solid #ddd;">
+  </div>
+  <select id="hppPercent2" onchange="hitungHPP2()" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin-top:8px;"></select>
+  <div style="display:flex;gap:6px;margin-top:8px;">
+    <input id="hppBaru2" type="number" placeholder="% baru, misal 22" style="flex:1;padding:10px;border-radius:8px;border:1px solid #ddd;">
+    <button onclick="tambahHPP2()" style="padding:10px;border:0;border-radius:8px;background:#22c55e;color:#fff;font-weight:700;">+ Tambah</button>
+    <button onclick="hapusHPP2()" style="padding:10px;border:0;border-radius:8px;background:#ef4444;color:#fff;font-weight:700;">Hapus</button>
+  </div>
+  <div id="hasilHPP2" style="background:#fff3cd;padding:10px;border-radius:8px;margin-top:8px;font-weight:700;font-size:14px;">Isi harga + pilih % ya beb</div>
+  <button onclick="document.getElementById('hppBox').style.display='none'" style="width:100%;margin-top:8px;padding:8px;border:0;border-radius:8px;background:#eee;">Tutup</button>
+</div>
+<script>
+let daftarHPP2 = JSON.parse(localStorage.getItem('daftarHPP') || '[20,25,30,35,40]');
+function renderHPP2(){
+  const sel=document.getElementById('hppPercent2');
+  sel.innerHTML='<option value="">-- Pilih % HPP --</option>'+daftarHPP2.map(p=>'<option value="'+p+'">HPP '+p+'% - Bersih '+(100-p)+'%</option>').join('');
+  if(daftarHPP2.includes(35)) sel.value=35;
+}
+function tambahHPP2(){
+  const v=parseFloat(document.getElementById('hppBaru2').value);
+  if(!v||v<=0||v>=100){ alert('Isi % yang bener ya beb, contoh 22'); return; }
+  if(daftarHPP2.includes(v)){ alert('Udah ada beb!'); return; }
+  daftarHPP2.push(v); daftarHPP2.sort((a,b)=>a-b); localStorage.setItem('daftarHPP',JSON.stringify(daftarHPP2)); renderHPP2();
+  document.getElementById('hppPercent2').value=v; document.getElementById('hppBaru2').value=''; hitungHPP2();
+}
+function hapusHPP2(){
+  const v=parseFloat(document.getElementById('hppPercent2').value);
+  if(!v){ alert('Pilih dulu % yang mau dihapus'); return; }
+  if(!confirm('Hapus HPP '+v+'% ya beb?')) return;
+  daftarHPP2=daftarHPP2.filter(x=>x!==v); localStorage.setItem('daftarHPP',JSON.stringify(daftarHPP2)); renderHPP2();
+}
+function hitungHPP2(){
+  const persen=parseFloat(document.getElementById('hppPercent2').value);
+  const harga=parseFloat(document.getElementById('hppHarga').value)||0;
+  if(!persen||!harga){ document.getElementById('hasilHPP2').innerText='Isi harga + pilih % ya beb'; return; }
+  const hpp=Math.round(harga*persen/100); const bersih=harga-hpp;
+  const fmt=n=>'Rp '+n.toLocaleString('id-ID');
+  document.getElementById('hasilHPP2').innerHTML='Harga: '+fmt(harga)+'<br>HPP '+persen+'% = '+fmt(hpp)+' (modal)<br>Bersih '+(100-persen)+'% = '+fmt(bersih);
+}
+document.getElementById('hppHarga').addEventListener('input', hitungHPP2);
+renderHPP2();
+</script>
