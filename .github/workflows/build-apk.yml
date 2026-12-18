@@ -10,35 +10,50 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - uses: actions/setup-java@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
-      - name: Install Capacitor
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Copy web files
+        run: |
+          mkdir -p www
+          cp index.html www/ || true
+          cp firebase-config.js www/ || true
+          cp manifest.json www/ || true
+          cp icon-192.png www/ || true
+          cp icon-512.png www/ || true
+          cp logo-jawara.png www/ || true
+
+      - name: Init Capacitor + Generate Launcher Icon JAWARA
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          mkdir -p www
-          cp index.html www/ 2>/dev/null || true
-          cp icon-192.png www/ 2>/dev/null || true
-          cp icon-512.png www/ 2>/dev/null || true
-          cp manifest.webmanifest www/manifest.json 2>/dev/null || true
-          cp sw.js www/ 2>/dev/null || true
-          cp logo-jawara.png www/ 2>/dev/null || true
-          cp logo-mokat.png www/ 2>/dev/null || true
-          echo '{"appId":"com.jawara.pos","appName":"JAWARA POS","webDir":"www"}' > capacitor.config.json
-          npx cap add android
-          npx cap sync android
+          npm install @capacitor/cli @capacitor/core @capacitor/assets
+          mkdir -p assets
+          cp icon-512.png assets/icon.png
+          cp icon-512.png assets/splash.png
+          npx cap init "WARA POS" com.jawara.pos --web-dir=www || true
+          npx cap add android || true
+          npx @capacitor/assets generate --android
+
       - name: Build APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: JAWARA-POS-APK
+          name: WARA-POS-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
