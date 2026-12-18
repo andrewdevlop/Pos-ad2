@@ -3166,3 +3166,45 @@ renderHPP2();
   document.getElementById('hppTutupFix').onclick=function(){ box.style.display='none'; };
 })();
 </script>
+<script>
+// PINDAH KE DALAM FORM HPP + HAPUS YANG MELAYANG
+(function(){
+  setTimeout(function(){
+    // 1. Hapus semua yang melayang
+    var a=document.getElementById('hppBox'); if(a) a.remove();
+    var b=document.getElementById('hppBoxFix'); if(b) b.remove();
+    var c=document.getElementById('hppMiniBtn'); if(c) c.remove();
+
+    // 2. Cari dropdown Status perhitungan (yang isinya Estimasi standar)
+    var selects=document.querySelectorAll('select');
+    var target=null;
+    for(var i=0;i<selects.length;i++){
+      if(selects[i].innerText.indexOf('Estimasi standar')>-1){ target=selects[i]; break; }
+    }
+    if(!target || document.getElementById('hppDalam')) return;
+
+    // 3. Bikin kotak di dalam form, persis di bawah dropdown itu
+    var box=document.createElement('div');
+    box.id='hppDalam';
+    box.style.cssText='background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:12px;margin-top:10px;';
+    box.innerHTML='<b style="font-size:14px;">Kalkulator % HPP</b>'
+      +'<div style="display:flex;gap:6px;margin-top:8px;">'
+      +'<input id="hppHargaDalam" type="number" placeholder="Harga jual" style="flex:1;padding:10px;border-radius:8px;border:1px solid #ddd;">'
+      +'<input id="hppPersenDalam" type="number" value="35" placeholder="% HPP" style="width:90px;padding:10px;border-radius:8px;border:1px solid #ddd;">'
+      +'</div>'
+      +'<div id="hppHasilDalam" style="background:#fff;padding:10px;border-radius:8px;margin-top:8px;font-weight:700;font-size:14px;border:1px solid #eee;">Masukkan harga jual dan % HPP</div>'
+      +'<div style="font-size:12px;color:#666;margin-top:6px;">% HPP bisa diedit langsung, contoh: 20, 22, 35</div>';
+    target.parentNode.insertBefore(box, target.nextSibling);
+
+    function hitung(){
+      var harga=parseFloat(document.getElementById('hppHargaDalam').value)||0;
+      var p=parseFloat(document.getElementById('hppPersenDalam').value)||0;
+      if(!harga||!p){ document.getElementById('hppHasilDalam').innerText='Masukkan harga jual dan % HPP'; return; }
+      var hpp=Math.round(harga*p/100); var bersih=harga-hpp;
+      document.getElementById('hppHasilDalam').innerHTML='HPP '+p+'% = Rp '+hpp.toLocaleString('id-ID')+'<br>Bersih '+(100-p)+'% = Rp '+bersih.toLocaleString('id-ID');
+    }
+    document.getElementById('hppHargaDalam').addEventListener('input',hitung);
+    document.getElementById('hppPersenDalam').addEventListener('input',hitung);
+  },800);
+})();
+</script>
