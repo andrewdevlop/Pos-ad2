@@ -3138,3 +3138,31 @@ function hitungHPP2(){
 document.getElementById('hppHarga').addEventListener('input', hitungHPP2);
 renderHPP2();
 </script>
+<script>
+// HPP FIX - bikin kotak sendiri, pasti muncul
+(function(){
+  if(document.getElementById('hppBoxFix')) return;
+  var box=document.createElement('div');
+  box.id='hppBoxFix';
+  box.style.cssText='position:fixed;bottom:90px;right:12px;z-index:2147483647;background:#fff;color:#000;border-radius:14px;padding:14px;width:280px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-family:system-ui;';
+  box.innerHTML='<b>🧮 Kalkulator HPP</b><br><input id="hppHargaFix" type="number" placeholder="Harga jual, misal 69000" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin-top:8px;box-sizing:border-box;"><select id="hppPersenFix" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin-top:8px;"><option value="20">HPP 20% - Bersih 80%</option><option value="25">HPP 25% - Bersih 75%</option><option value="30">HPP 30% - Bersih 70%</option><option value="35" selected>HPP 35% - Bersih 65%</option><option value="40">HPP 40% - Bersih 60%</option></select><div style="display:flex;gap:6px;margin-top:8px;"><input id="hppBaruFix" type="number" placeholder="% baru, misal 22" style="flex:1;padding:10px;border-radius:8px;border:1px solid #ddd;"><button id="hppTambahFix" style="padding:10px;border:0;border-radius:8px;background:#22c55e;color:#fff;font-weight:700;">+ Tambah</button></div><div id="hppHasilFix" style="background:#fff3cd;padding:10px;border-radius:8px;margin-top:8px;font-weight:700;font-size:14px;">Isi harga ya beb</div><button id="hppTutupFix" style="width:100%;margin-top:8px;padding:8px;border:0;border-radius:8px;background:#eee;">Tutup</button>';
+  document.body.appendChild(box);
+  function hitung(){
+    var harga=parseFloat(document.getElementById('hppHargaFix').value)||0;
+    var p=parseFloat(document.getElementById('hppPersenFix').value)||35;
+    if(!harga){ document.getElementById('hppHasilFix').innerText='Isi harga ya beb'; return; }
+    var hpp=Math.round(harga*p/100); var bersih=harga-hpp;
+    document.getElementById('hppHasilFix').innerHTML='Harga: Rp '+harga.toLocaleString('id-ID')+'<br>HPP '+p+'% = Rp '+hpp.toLocaleString('id-ID')+'<br>Bersih '+(100-p)+'% = Rp '+bersih.toLocaleString('id-ID');
+  }
+  document.getElementById('hppHargaFix').addEventListener('input',hitung);
+  document.getElementById('hppPersenFix').addEventListener('change',hitung);
+  document.getElementById('hppTambahFix').onclick=function(){
+    var v=parseFloat(document.getElementById('hppBaruFix').value);
+    if(!v||v<=0||v>=100){ alert('Isi % yang bener ya beb, contoh 22'); return; }
+    var sel=document.getElementById('hppPersenFix');
+    var opt=document.createElement('option'); opt.value=v; opt.text='HPP '+v+'% - Bersih '+(100-v)+'%'; sel.appendChild(opt); sel.value=v;
+    document.getElementById('hppBaruFix').value=''; hitung();
+  };
+  document.getElementById('hppTutupFix').onclick=function(){ box.style.display='none'; };
+})();
+</script>
