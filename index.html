@@ -3255,3 +3255,25 @@ renderHPP2();
   },1000);
 })();
 </script>
+<script>
+// USERNAME AUTO IKUT JENIS AKSES - VERSI NGE-FIX TERUS
+(function(){
+  setInterval(function(){
+    var sel=document.querySelector('select');
+    // cari dropdown Jenis Akses
+    var allSel=document.querySelectorAll('select');
+    var jenisSel=null;
+    for(var i=0;i<allSel.length;i++){ if(allSel[i].innerHTML.indexOf('Supervisor')>-1) jenisSel=allSel[i]; }
+    var userInput=null;
+    var allIn=document.querySelectorAll('input');
+    for(var j=0;j<allIn.length;j++){ if((allIn[j].placeholder||'')==='admin') userInput=allIn[j]; }
+    if(!jenisSel || !userInput) return;
+    var v=(jenisSel.value||'').toLowerCase();
+    if(v && userInput.value!==v){
+      userInput.value=v;
+      userInput.dispatchEvent(new Event('input',{bubbles:true}));
+      userInput.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+  },800);
+})();
+</script>
