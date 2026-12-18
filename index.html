@@ -3382,3 +3382,62 @@ renderHPP2();
   setInterval(pasang,1000);
 })();
 </script>
+<script>
+// KASIR - PANEL DISKON PER ITEM (di bawah Pesanan, gak ganggu yang global)
+(function(){
+  function getList(){
+    try{
+      var raw=JSON.parse(localStorage.getItem('diskonPerItemList')||'[]');
+      if(!raw.length) return [{nama:'Diskon 10%',nilai:10,aktif:true},{nama:'Diskon 15%',nilai:15,aktif:true},{nama:'Diskon 20%',nilai:20,aktif:true},{nama:'Diskon 25%',nilai:25,aktif:true}];
+      // kalau masih format lama [10,15,20]
+      if(typeof raw[0]==='number') return raw.map(function(p){ return {nama:'Diskon '+p+'%', nilai:p, aktif:true}; });
+      return raw.filter(function(d){ return d.aktif!==false; });
+    }catch(e){ return [{nama:'Diskon 10%',nilai:10,aktif:true}]; }
+  }
+  function pasang(){
+    var pesananTitle=[...document.querySelectorAll('*')].find(e=>e.childNodes.length===1 && (e.innerText||'').trim()==='Pesanan');
+    if(!pesananTitle) return;
+    // cari container Pesanan (parent yang ada tombol Simpan Pesanan)
+    var container=pesananTitle.parentElement;
+    if(!container) return;
+    // cari item-item di keranjang: yang ada "Rp... x ..."
+    var items=[];
+    container.querySelectorAll('*').forEach(function(el){
+      if(el.childNodes.length!==1) return;
+      if(!/Rp[\d\.]+ x \d+/.test(el.innerText||'')) return;
+      // ambil nama dari parent atasnya
+      var p=el.parentElement; var nama='Item';
+      if(p){ var txt=(p.innerText||'').split('\n').filter(Boolean); if(txt.length) nama=txt[0]; }
+      items.push({el:el, nama:nama, teks:el.innerText});
+    });
+    // hapus duplikat nama yang sama
+    items=items.filter(function(it,i,arr){ return arr.findIndex(function(x){ return x.teks===it.teks; })===i; });
+    var old=document.getElementById('panelDiskonPerItem');
+    if(!items.length){ if(old) old.remove(); return; }
+    if(!old){
+      old=document.createElement('div');
+      old.id='panelDiskonPerItem';
+      old.style.cssText='margin:10px 0;padding:12px;border:2px dashed #f97316;border-radius:12px;background:#fff7ed;';
+      container.appendChild(old);
+    }
+    var list=getList();
+    var opts='<option value="0">0% - Tanpa diskon</option>'+list.map(function(d){ return '<option value="'+d.nilai+'">'+d.nama+' ('+d.nilai+'%)</option>'; }).join('');
+    old.innerHTML='<div style="font-weight:800;font-size:14px;margin-bottom:8px;">🎯 Diskon Per Item (pilih per menu)</div><div style="font-size:11px;color:#666;margin-bottom:8px;">Ini beda sama Diskon Global di atas. Yang ini per menu ya beb.</div>'+items.map(function(it,i){
+      return '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;background:#fff;padding:8px;border-radius:8px;border:1px solid #eee;"><span style="flex:1;font-size:13px;font-weight:600;">'+it.nama+'</span><select data-i="'+i+'" class="pilihDiskonItem" style="padding:6px;border:1px solid #ddd;border-radius:6px;">'+opts+'</select></div>';
+    }).join('')+'<button id="terapkanDiskonItemBtn" type="button" style="width:100%;margin-top:6px;padding:10px;background:#f97316;color:#fff;border:0;border-radius:8px;font-weight:800;">Terapkan Diskon Per Item</button><div id="hasilDiskonItem" style="font-size:12px;color:#16a34a;margin-top:6px;"></div>';
+    old.querySelectorAll('.pilihDiskonItem').forEach(function(s){ s.onchange=function(){ document.getElementById('hasilDiskonItem').innerText='Beb pilih '+s.value+'% untuk '+items[parseInt(s.dataset.i)].nama+' - klik Terapkan ya'; }; });
+    document.getElementById('terapkanDiskonItemBtn').onclick=function(){
+      var ringkasan=[];
+      old.querySelectorAll('.pilihDiskonItem').forEach(function(s,i){
+        var p=parseFloat(s.value)||0;
+        if(p>0) ringkasan.push(items[i].nama+' : '+p+'%');
+      });
+      document.getElementById('hasilDiskonItem').innerText=ringkasan.length ? '✅ Akan dihitung: '+ringkasan.join(' | ')+' - (kasir akan potong di Total, Beb cek struk ya)' : 'Belum ada diskon yang dipilih';
+      // simpan buat struk / total
+      localStorage.setItem('diskonPerItemAktif', JSON.stringify(items.map(function(it,i){ return {nama:it.nama, diskon:parseFloat(old.querySelectorAll('.pilihDiskonItem')[i].value)||0}; })));
+      alert(ringkasan.length ? 'Diskon per item tersimpan beb!\n'+ringkasan.join('\n') : 'Beb pilih dulu % nya per menu ya');
+    };
+  }
+  setInterval(pasang,1000);
+})();
+</script>
