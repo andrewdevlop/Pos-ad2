@@ -3398,3 +3398,51 @@ renderHPP2();
   setInterval(function(){ pasang(); terapkanHarga(); },800);
 })();
 </script>
+<script>
+// KASIR - DISKON PER ITEM, HANYA ITEM YANG DIPILIH YANG DIDISKON
+(function(){
+  function parseRp(s){ return parseFloat((s||'').replace(/[^0-9]/g,''))||0; }
+  function fmt(n){ return 'Rp'+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+  function getRows(){
+    var pesanan=[...document.querySelectorAll('*')].find(function(e){ return e.childNodes.length===1 && (e.innerText||'').trim()==='Pesanan'; });
+    if(!pesanan) return [];
+    var container=pesanan.parentElement; if(!container) return [];
+    var rows=[];
+    container.querySelectorAll('*').forEach(function(el){
+      if(el.childNodes.length!==1) return;
+      if(!/Rp[\d\.]+ x \d+/.test(el.innerText||'')) return;
+      var b2=el.closest('div'); if(b2 && b2.parentElement && b2.parentElement.parentElement) b2=b2.parentElement.parentElement;
+      var txt=(b2.innerText||'').split('\n').filter(Boolean);
+      rows.push({box:b2, nama:txt.length?txt[0]:'Item'});
+    });
+    return rows.filter(function(r,i,a){ return a.findIndex(function(x){ return x.nama===r.nama; })===i; });
+  }
+  function hitungDanTampilkan(){
+    var saved={}; try{ JSON.parse(localStorage.getItem('diskonPerItemAktif')||'[]').forEach(function(d){ saved[d.nama]=d.diskon||0; }); }catch(e){}
+    var total=0;
+    getRows().forEach(function(r){
+      var qty=1; var m=(r.box.innerText||'').match(/x\s*(\d+)/); if(m) qty=parseInt(m[1]);
+      if(!r.box.dataset.hargaAsli){
+        var rps=[...r.box.querySelectorAll('*')].filter(function(e){ return e.childNodes.length===1 && /Rp[\d\.]+/.test(e.innerText||''); });
+        if(rps.length) r.box.dataset.hargaAsli=parseRp(rps[rps.length-1].innerText);
+      }
+      var asli=parseFloat(r.box.dataset.hargaAsli||'0');
+      var disc=saved[r.nama]||0;
+      total+=asli*(1-disc/100)*qty;
+      var rps2=[...r.box.querySelectorAll('*')].filter(function(e){ return e.childNodes.length===1 && /Rp[\d\.]+/.test(e.innerText||''); });
+      if(rps2.length){
+        var t=rps2[rps2.length-1];
+        if(disc>0){ t.innerText=fmt(asli*(1-disc/100))+' (-'+disc+'%)'; t.style.color='#16a34a'; t.style.fontWeight='700'; }
+        else if(t.innerText.includes('(-')){ t.innerText=fmt(asli); t.style.color=''; }
+      }
+    });
+    var totalEl=[...document.querySelectorAll('*')].find(function(e){ return e.childNodes.length===1 && (e.innerText||'').trim()==='Total'; });
+    if(totalEl && totalEl.parentElement && total>0){
+      var target=null;
+      totalEl.parentElement.querySelectorAll('*').forEach(function(e){ if(/Rp[\d\.]+/.test(e.innerText||'') && e.childNodes.length===1) target=e; });
+      if(target) target.innerText=fmt(total);
+    }
+  }
+  setInterval(hitungDanTampilkan,800);
+})();
+</script>
