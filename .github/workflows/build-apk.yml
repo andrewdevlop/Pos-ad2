@@ -40,7 +40,7 @@ jobs:
           mkdir -p assets
           cp icon-512.png assets/icon.png
           cp icon-512.png assets/splash.png
-          npx cap init "WARA POS" com.jawara.pos --web-dir-www
+          npx cap init "WARA POS" com.jawara.pos
           npx cap add android
           npx @capacitor/assets generate --android
 
