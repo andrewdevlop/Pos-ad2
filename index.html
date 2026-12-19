@@ -3569,5 +3569,16 @@ renderHPP2();
  document.addEventListener('DOMContentLoaded',observe);setTimeout(observe,300);setTimeout(observe,1200);setInterval(observe,1500);
 })();
 </script>
-
+<script>
+// FIX LOGIN FREEZE + AUTO USERNAME
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('*').forEach(e=>{if(getComputedStyle(e).pointerEvents==='none'&&e.id.toLowerCase().includes('login')) e.style.pointerEvents='auto'});
+  const sel=document.querySelector('select');
+  const user=document.querySelector('input[placeholder*="Username"],input[placeholder*="username"]');
+  if(sel&&user){ sel.addEventListener('change',()=>{ user.value=sel.value.toLowerCase(); }); }
+  // HAPUS DISKON GANDA, SISAIN 1 YANG HITAM
+  const all=[...document.querySelectorAll('div')].filter(d=>d.textContent.includes('Diskon Per Item'));
+  if(all.length>1){ for(let i=1;i<all.length;i++) all[i].style.display='none'; }
+});
+</script>
 </body></html>
