@@ -40,7 +40,7 @@ jobs:
           mkdir -p assets
           cp icon-512.png assets/icon.png
           cp icon-512.png assets/splash.png
-          npx cap init "WARA POS" com.jawara.pos
+          npx cap init "JAWARA POS" com.jawara.pos
           npm install @capacitor/android
           npx cap add android
           npx @capacitor/assets generate --android
@@ -54,5 +54,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: WARA-POS-APK
+          name: JAWARA-POS-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
